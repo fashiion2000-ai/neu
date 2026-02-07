@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🕵️‍♂️ Imposter Wortspiel</title>
+
+<style>
+body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+    color: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+
+    /* 🇦🇱 Albanische Flaggen als Pattern */
+    background-color: #e41e20;
+    background-image: repeating-linear-gradient(
+        45deg,
+        rgba(0,0,0,0.15) 0px,
+        rgba(0,0,0,0.15) 2px,
+        transparent 2px,
+        transparent 40px
+    ),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='60'%3E%3Ctext x='0' y='45' font-size='48'%3E🇦🇱%3C/text%3E%3C/svg%3E");
+}
+
+.container {
+    width: 90%;
+    max-width: 420px;
+    background: rgba(0,0,0,0.55);
+    border-radius: 24px;
+    padding: 20px;
+    animation: fadeIn 0.5s ease;
+}
+
+input, button, select {
+    padding: 14px;
+    border-radius: 12px;
+    border: none;
+    margin: 8px 0;
+    width: 100%;
+    font-size: 18px;
+}
+
+button {
+    background: #111;
+    color: white;
+    cursor: pointer;
+}
+
+.hidden { display: none; }
+
+.card {
+    margin: 30px auto;
+    padding: 40px 20px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 22px;
+    font-size: 26px;
+    font-weight: bold;
+}
+
+.reveal {
+    background: white;
+    color: black;
+    animation: flip 0.6s ease;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: scale(0.9); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes flip {
+    from { transform: rotateY(90deg); }
+    to { transform: rotateY(0deg); }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container" id="setup">
+    <h1>🕵️‍♂️ Imposter Wortspiel</h1>
+    <div id="playerInputs"></div>
+    <button onclick="addPlayer()">➕ Spieler hinzufügen</button>
+
+    <select id="categorySelect">
+        <option value="alltag">Alltag</option>
+        <option value="jugend">Jugend</option>
+        <option value="autos">Autos</option>
+        <option value="games">Games</option>
+        <option value="essen">Essen</option>
+    </select>
+
+    <button onclick="startGame()">🚀 Spiel starten</button>
+</div>
+
+<div class="container hidden" id="game">
+    <div id="card" class="card"></div>
+    <button id="actionBtn" onclick="revealCard()">🎴 Karte aufdecken</button>
+</div>
+
+<div class="container hidden" id="vote">
+    <h2>🗳️ Wer ist der Imposter?</h2>
+    <div id="voteButtons"></div>
+</div>
+
+<div class="container hidden" id="result">
+    <h2 id="resultText"></h2>
+    <button onclick="location.reload()">🔁 Neues Spiel</button>
+</div>
+
+<script>
+let players = [];
+let currentPlayer = 0;
+let imposterIndex = 0;
+let secretWord = "";
+let revealed = false;
+
+const wordCategories = {
+    alltag: ["WhatsApp","Haus","Laptop","Handy","Schule"],
+    jugend: ["Digga","Cringe","Ehrenmann","Lost"],
+    autos: ["BMW","Audi","Tesla","Supra"],
+    games: ["Minecraft","GTA","Valorant","Among Us"],
+    essen: ["Pizza","Döner","Burger","Sushi"]
+};
+
+function addPlayer() {
+    if (document.querySelectorAll("#playerInputs input").length >= 10) return;
+    const input = document.createElement("input");
+    input.placeholder = "Spielername";
+    document.getElementById("playerInputs").appendChild(input);
+}
+
+function startGame() {
+    const inputs = document.querySelectorAll("#playerInputs input");
+    players = [];
+    inputs.forEach(i => i.value && players.push(i.value));
+
+    if (players.length < 3) {
+        alert("Mindestens 3 Spieler!");
+        return;
+    }
+
+    imposterIndex = Math.floor(Math.random() * players.length);
+
+    const cat = document.getElementById("categorySelect").value;
+    const words = wordCategories[cat];
+    secretWord = words[Math.floor(Math.random() * words.length)];
+
+    document.getElementById("setup").classList.add("hidden");
+    document.getElementById("game").classList.remove("hidden");
+
+    showPlayer();
+}
+
+function showPlayer() {
+    revealed = false;
+    const card = document.getElementById("card");
+    const btn = document.getElementById("actionBtn");
+
+    card.className = "card";
+    card.innerText = players[currentPlayer];
+    btn.innerText = "🎴 Karte aufdecken";
+}
+
+function revealCard() {
+    const card = document.getElementById("card");
+    const btn = document.getElementById("actionBtn");
+
+    if (!revealed) {
+        card.classList.add("reveal");
+        card.innerText =
+            currentPlayer === imposterIndex
+            ? "😈 IMPOSTER"
+            : "📝 " + secretWord;
+
+        btn.innerText = "➡️ Nächste Person";
+        revealed = true;
+    } else {
+        currentPlayer++;
+        if (currentPlayer >= players.length) {
+            card.innerText = "🗣️ Alle gesehen!\nJetzt diskutieren 😏";
+            btn.innerText = "🗳️ Zum Voting";
+            btn.onclick = showVote;
+        } else {
+            showPlayer();
+        }
+    }
+}
+
+function showVote() {
+    document.getElementById("game").classList.add("hidden");
+    document.getElementById("vote").classList.remove("hidden");
+
+    const votes = document.getElementById("voteButtons");
+    votes.innerHTML = "";
+
+    players.forEach((name, index) => {
+        const btn = document.createElement("button");
+        btn.innerText = name;
+        btn.onclick = () => finishGame(index);
+        votes.appendChild(btn);
+    });
+}
+
+function finishGame(votedIndex) {
+    document.getElementById("vote").classList.add("hidden");
+    document.getElementById("result").classList.remove("hidden");
+
+    document.getElementById("resultText").innerText =
+        votedIndex === imposterIndex
+        ? `🎉 Richtig! ${players[imposterIndex]} war der IMPOSTER 😈`
+        : `❌ Falsch! ${players[imposterIndex]} war der IMPOSTER 😈`;
+}
+</script>
+
+</body>
+</html>
